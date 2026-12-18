@@ -1,203 +1,173 @@
-# VitalFirst 360
+# VitalFirst 360 · ZE26H29 · H1 / HC-01
 
-**AI-assisted outpatient triage, dynamic prioritization and coordinated care.**
+Team Codex | ZENITH 2K26 | Synthetic OPD triage at Chandrapuri District Hospital
 
-ZENITH 2K26 | Healthcare prototype | Team Codex | ZE26H29 | H1
+At this fictional government hospital, two first-contact doctors handle about 800 daily walk-ins. A first-come queue can delay an emergency behind routine visits. VitalFirst uses the recorded intake to suggest urgency, department and warning signs. Critical findings trigger immediate review even if inference fails. A nurse documents the clinical decision. This is a teaching prototype for fictional visits only. It cannot diagnose, prescribe or safely triage real patients.
 
-**Synthetic H1 educational prototype. Requires clinician review. Unsuitable for clinical diagnosis.** See [H1 setup, results and submission](FULL_CODE/docs/H1.md) for the model-enabled build. In the team archive, start in FULL_CODE/ and see FULL_CODE/docs/H1.md.
+## Results on the same 3,227 held-out visits
 
-## Project overview and problem statement
+The official evaluator compared both systems against the same 117 emergencies and 3,110 other visits. [Full metrics and confusion matrices](FULL_CODE/docs/h1-validation.json) · [Verification and missed cases](FULL_CODE/docs/EVALUATION.md#verification)
 
-Outpatient departments must balance patient urgency, changing symptoms, limited staff availability and waiting times. A static queue can fail to reflect a patient's changing condition, while fragmented handoffs can delay staff review.
+|Official measure|Pack baseline|VitalFirst|
+|---|---:|---:|
+|Primary score|0.449513|**0.876411**|
+|Normalised safety|0.403076|0.872861|
+|Emergency recall including referral|62/117 (52.99%)|109/117 (93.16%)|
+|Direct L1/L2 · referred · missed emergencies|59 · 3 · 55|98 · 11 · 8|
+|Department accuracy|64.18%|95.54%|
+|Red-flag micro F1|0.375000|0.708333|
+|Total cost, lower is better|2,756|587|
 
-VitalFirst 360 demonstrates a connected outpatient workflow from patient intake to consultation completion. It combines model-assisted assessment, deterministic safety rules, staff confirmation and a separate simulation for comparing queue policies.
+The score combines 60% safety, 20% emergency recall, 10% department accuracy and 10% red-flag micro F1. Direct detection was **83.76%**. ABSTAIN sends a case to a nurse and counts towards official recall. The pack's approximate baseline references (0.46 training, 0.47 test) concern different populations. **VitalFirst's hidden-test score is unknown.**
 
-### Why VitalFirst 360 stands out
+|Check|Measured result|Evidence|
+|---|---|---|
+|Recorded danger signs|292/292 rule-triggered visits escalated, including symptom rules|[Preflight](FULL_CODE/ml/check_submission.py) and [rule boundaries](FULL_CODE/docs/EVALUATION.md#safety-trace)|
+|Test format|8,872 exact IDs, 482 abstentions, zero missing or duplicate IDs|[CSV](submission/H1_predictions.csv)|
+|Nurse clock|Two scripted API confirmations under 60 s. Human performance unverified|[Workflow](FULL_CODE/backend/tests/clinical_flow_check.py)|
+|Simulated emergency mean wait|21.990 → 1.299 min, 94.09% reduction with two doctors|[SimPy replay](FULL_CODE/docs/h1-simulation.json)|
+|Technical checks|72 backend tests passed. ESLint and Vite build passed directly|[Verification record](FULL_CODE/docs/EVALUATION.md#verification)|
 
-| Challenge | Proposed approach | Intended benefit |
-| --- | --- | --- |
-| Changing patient urgency | Reassessment and triage confirmation | Earlier recognition of deterioration |
-| Fragmented handoffs | Shared patient, nurse and doctor workflow | Better continuity of care |
-| Department assignment | Staff-reviewed priority and routing | More appropriate allocation of care |
-| Uncertain model availability | Deterministic rules and manual review | A safer fallback when AI is unavailable |
-| Queue congestion | SimPy comparison using identical synthetic events | Evidence-based evaluation of queue policies |
+## Dataset and clinical decisions
 
-These are intended benefits, not measured clinical outcomes.
+The [trainer](FULL_CODE/ml/h1_train.py) sorts the official synthetic intakes by arrival time and joins labels by visit ID. August 3–21, 22–25 and 26–29, 2026 provide 15,154 fit, 3,074 tuning and 3,227 validation visits respectively. The final classifiers used all 21,455 labelled visits. August 30–September 9 supplies 8,872 unlabelled test visits. No test IDs overlap. [Shared preprocessing](FULL_CODE/backend/app/h1_features.py) combines frozen complaint embeddings with structured features. Character n-grams capture spelling variants.
 
-### Core workflow
+**Required demo.** Show [the hard-coded rules](FULL_CODE/backend/app/h1_rules.py) and the recall table above. Inspect a recorded fall to SpO₂ 82% and the L1 warning. Invalid measurements produce warnings. Missing details or uncertain predictions can require nurse review. Critical readings still escalate when inference fails. The [nurse](FULL_CODE/frontend/src/nurse.jsx) reviews raw AI, safety findings and the human decision separately. [Confirmation](FULL_CODE/backend/app/portal.py) requires accountable review and protects unresolved emergencies. The timer never authorizes a downgrade.
 
-1. **Patient:** Register, submit symptoms, receive a token, track the queue and request reassessment.
-2. **Assessment:** Evaluate the report using safety rules and, when configured, the H1 model pipeline.
-3. **Nurse:** Review alerts, verify information and confirm triage and destination.
-4. **Doctor:** Review the assigned visit and complete the consultation.
-5. **Operator:** Inspect queues and compare queue policies through the separate simulation.
+## Reviewer map
 
-### Reviewer quick links
+| Check | Evidence |
+|---|---|
+| Submission | [8,872 predictions](submission/H1_predictions.csv) · [read-only validator](FULL_CODE/ml/check_submission.py) |
+| Safety and scoring | [Matrix, thresholds, results and limitations](FULL_CODE/docs/EVALUATION.md) · [confusion matrices](FULL_CODE/docs/h1-validation.json) |
+| Reproduction | [Pinned assets and training commands](FULL_CODE/docs/H1.md) · [training and export](FULL_CODE/ml/h1_train.py) |
+| Clinical demonstration | [Workflow checks](FULL_CODE/backend/tests/clinical_flow_check.py) · [API and concurrency tests](FULL_CODE/backend/tests/test_api_postgres.py) |
 
-- [Model setup, results and submission evidence](FULL_CODE/docs/H1.md)
-- [API contract](FULL_CODE/docs/API_CONTRACT.md)
-- [Patient and nurse workflow](FULL_CODE/docs/PATIENT_NURSE_EXTENSION.md)
-- [Deployment configuration](FULL_CODE/render.yaml)
+The official H1 pack specifies **one** prediction file. The other required deliverables are this README and all source in FULL_CODE. Keep .gitignore alongside them in ZE26H29_H1.zip. The scorer reads only a prediction CSV and matching truth. Judges need the source and setup instructions separately.
 
-Antra approved API contract 1.1 draft on 15 December 2026. API 10 returns five queue lists. API 13 returns open alerts. [Approved API contract](FULL_CODE/docs/API_CONTRACT.md)
+## Architecture and features
 
-The [Patient/Nurse extension](FULL_CODE/docs/PATIENT_NURSE_EXTENSION.md) adds registration details, the patient token and queue tracker, reassessment requests, and nurse verification and triage confirmation. Run `alembic upgrade head` when upgrading an existing database.
+1. [React, Vite and Tailwind](FULL_CODE/frontend/src/) provide patient intake, nurse review, doctor consultation, admin and operator views. [API client](FULL_CODE/frontend/src/api.js) and [session](FULL_CODE/frontend/src/session.jsx) handle authenticated requests.
+2. [FastAPI](FULL_CODE/backend/app/main.py) validates inputs, checks roles and serves the queue and live events. [Local inference](FULL_CODE/backend/app/h1.py) and [safety assessment](FULL_CODE/backend/app/h1_rules.py) are distinct. [SimPy](FULL_CODE/backend/app/h1_simulation.py) replays fictional arrivals outside the live queue.
+3. [PostgreSQL repository](FULL_CODE/backend/app/db.py) and [Alembic migrations](FULL_CODE/backend/migrations/versions/) persist clinical events, revisions, assignments and consultations. Use one API worker for the in-process WebSocket hub.
 
-## Architecture and main components
-
-```mermaid
-flowchart TD
-    P[Patient] --> F[React frontend]
-    N[Nurse] <--> F
-    D[Doctor] <--> F
-    O[Operator] <--> F
-    F <-->|REST APIs and WebSockets| B[FastAPI backend]
-    B <--> DB[(PostgreSQL)]
-    B <--> A[H1 model assessment when configured]
-    B --> R[Deterministic safety rules and staff review workflow]
-    S[Synthetic input events] --> Q[SimPy queue policy comparison]
-```
-
-The diagram is a conceptual component view; the simulation is separate from live visit processing.
-
-- **Frontend (`frontend/`):** React, Vite and React Router; patient, nurse, doctor and operator interfaces.
-- **Backend (`backend/`):** Python and FastAPI; visit workflow, triage, routing, alerts and staff coordination through APIs and WebSockets.
-- **Database:** PostgreSQL (`opd` schema in the deployed configuration), with Alembic migrations and synthetic demo records.
-- **AI/ML:** H1 schema 2 model pipeline, deterministic safety rules and clinician review.
-- **Simulation:** SimPy experiment comparing queue policies using identical synthetic input events.
-
-The frontend communicates with the backend through APIs and WebSockets; the backend manages the database and model-enabled assessment workflow.
-
-## Submission and reproducibility
-
-The scored file is [submission/H1_predictions.csv](submission/H1_predictions.csv). It covers 8,872 synthetic visits. Run the setup blocks below from the extracted root in separate terminals. All source-relative paths elsewhere in this guide start under `FULL_CODE/`. Keep the official pack external. Set `PACK` to the absolute directory containing the supplied evaluate.py and data folder. No test truth is distributed.
-
-**Restore assets before starting the API.** Copy the team's existing schema-2 bundle into `FULL_CODE/backend/model-output/`. Required files are manifest.json, urgency.cbm, department.cbm, lexical.npz and the complete encoder/ including revision.txt, tokenizer and pooling configuration. For voice, copy whisper/ including model.bin, tokenizer.json, vocabulary.txt and config.json. Restore h1-replay.json there for the official SimPy workload. Preserve filenames and use one matching build. Neither standalone MiniLM nor the submission CSV replaces the fitted classifiers. If the bundle is unavailable, the [H1 guide](FULL_CODE/docs/H1.md) gives pinned encoder and Whisper sources and the original reproduction commands. Skip training and export for an existing bundle. The submitted predictions are already final.
-
-**Configuration.** Use a new empty synthetic PostgreSQL database. Copy backend/.env.example to backend/.env, set DATABASE_URL and ALLOWED_ORIGINS, and leave ENABLE_VF104_DEMO false. Supply DEMO_SEED_PASSWORD, ADMIN_LOGIN and ADMIN_PASSWORD privately before running the provisioning commands. Use distinct strong passwords. Keep a single API worker. MODEL_MANIFEST and WHISPER_MODEL_PATH default to the paths above. Set HF_HUB_OFFLINE=1 when using restored assets. MODEL_TIMEOUT_SECONDS defaults to 15 and REVIEW_SCAN_SECONDS to 10. For the optional synthetic scheduling demo, REVIEW_MINUTES takes five comma-separated positive minute values in priority order. UNSCORED_REVIEW_MINUTES and CONSULTATION_MINUTES are positive minutes. Use approved settings only. In frontend/.env.local, VITE_API_URL and VITE_WS_URL point to the same API origin with http and ws respectively, without /api/v1. Check /api/v1/health for model and speech readiness.
-
-**Jury walkthrough.** Show [the rule layer](FULL_CODE/backend/app/h1_rules.py) and the nurse warning for SpO2 82% alongside the original AI output. Record an explicit nurse decision and check the admin timing summary. Show [held-out evidence](FULL_CODE/docs/h1-validation.json) including 109/117 emergency detections counting review (93.16%), 98 direct and 8 missed. These are historical validation results. See [workflow evidence](FULL_CODE/docs/clinical-flow-verification.md) for automated timings and limitations.
+[Visit ordering and assignment](FULL_CODE/backend/app/visits.py) use the confirmed department, doctor availability and current revision. [WebSocket notifications](FULL_CODE/backend/app/live.py) update authorized dashboards. See the [Rule 2 and Rule 12 matrix](FULL_CODE/docs/EVALUATION.md#participant-slides).
 
 ## Local setup
 
-Use Python 3.14 (tested locally on Windows), Node 22.12 or later within the Node 22 release line, and a disposable PostgreSQL database. Start the API from `backend/` and the web app from `frontend/`.
+Use PowerShell 7, Python 3.14.6 x64, Node 22.24.0 with npm and a running PostgreSQL server (tested environment, not minimum versions). Run from the extracted root. Use a new empty database owned by the application role. Do not point tests at an existing hospital database.
 
-```sh
-cd FULL_CODE/backend
-python -m venv .venv
-# Activate the environment for your shell.
-python -m pip install -r requirements-dev.txt -r requirements-models.txt
+~~~powershell
+createdb -U postgres vf_demo
+cd FULL_CODE
+python -m venv backend/.venv
+./backend/.venv/Scripts/Activate.ps1
+# From FULL_CODE with the new virtual environment active (Windows x64, Python 3.14.6).
+python -m pip install -r backend/requirements-lock.txt
 python -m pip check
-# Copy .env.example to .env and set DATABASE_URL.
-alembic upgrade head
-# Set DEMO_SEED_PASSWORD privately in the environment.
-python -m app.seed
-python -m app.h1_intake
-python -m app.admin
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
-```
+$env:PACK = (Resolve-Path (Read-Host 'Extracted official H1 folder containing evaluate.py')).Path
+$env:PYTHONPATH = "$PWD/backend"
+python ml/check_submission.py $env:PACK
+~~~
 
-```sh
+Restore the assets below **before** starting the model-enabled API. The CSV check needs the official pack, NumPy and pandas, but no weights or database. Never score the test CSV against train_labels.csv.
+
+### Restore models
+
+Leave the H1 dataset outside Git. Use the [pinned snapshot instructions](FULL_CODE/docs/H1.md) from FULL_CODE for MiniLM and Whisper. Place the four custom files listed in the [integrity table](FULL_CODE/docs/EVALUATION.md#artifact-integrity) directly in backend/model-output, plus h1-replay.json for replay. These files are excluded. If the organizers permit external assets, download the [team model-output.zip](https://drive.google.com/file/d/1pgu7VCPo29iOdAeMXEj2MFB60ty-0MqC/view?usp=drive_link). Extract it to a temporary folder and verify the custom files against the SHA-256 table before use. The final manifest path must be `FULL_CODE/backend/model-output/manifest.json`. Avoid nesting a second `model-output` folder. Use the pinned snapshot instructions for any missing pretrained assets. Without the team bundle, the documented validate → simulation → final phases rebuild from official labelled data, with possible numerical differences. Run export only in a disposable copy because it replaces the CSV. A fresh clone alone cannot reproduce live ML.
+
+### Backend
+
+From FULL_CODE with the environment active, set these process variables or use the [backend example](FULL_CODE/backend/.env.example). Use a URL-encoded password in the database URI. Keep all secrets local.
+
+~~~powershell
+cd backend
+$env:DATABASE_URL = Read-Host 'postgresql+psycopg://USER:PASSWORD@localhost:5432/vf_demo' -MaskInput
+$env:ALLOWED_ORIGINS = 'http://localhost:5173'
+$env:HF_HUB_OFFLINE = '1'
+$env:DEMO_SEED_PASSWORD = Read-Host 'Private synthetic password (12+ characters)' -MaskInput
+$env:ADMIN_LOGIN = 'demo_admin'
+$env:ADMIN_PASSWORD = Read-Host 'Separate admin password (12+ characters)' -MaskInput
+python -m alembic upgrade head
+python -m app.seed
+python -m app.admin
+python -m app.h1_intake
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+~~~
+
+Run admin initialization only once. Department provisioning via app.h1_intake requires the restored manifest. If assets are unavailable, omit that step and expect degraded service with manual review. Check http://127.0.0.1:8000/api/v1/health for database, models and whisper readiness. Optional MODEL_MANIFEST and WHISPER_MODEL_PATH override default locations. REVIEW_MINUTES (five comma-separated positive integers), UNSCORED_REVIEW_MINUTES and CONSULTATION_MINUTES control review intervals and estimates. Leave unset without agreed demo settings. REVIEW_SCAN_SECONDS and MODEL_TIMEOUT_SECONDS configure scanning and inference. ENABLE_VF104_DEMO is optional and unnecessary for general escalation.
+
+### Frontend and walkthrough
+
+In another terminal from the project root run these commands. [Frontend settings](FULL_CODE/frontend/.env.example) override API and socket addresses.
+
+~~~powershell
 cd FULL_CODE/frontend
 npm ci
-npm run dev
-```
-
-Open [the local web app](http://localhost:5173) or [FastAPI Swagger UI](http://localhost:8000/docs). The frontend defaults to the local API. Use `frontend/.env.local` if your API origin differs. Use the same frontend hostname in `backend/.env` and in the browser so the socket origin matches.
-
-### Environment variables and data location
-
-| Location | Variables |
-| --- | --- |
-| `backend/.env` | `DATABASE_URL`, `ALLOWED_ORIGINS` |
-| Private seeding environment | `DEMO_SEED_PASSWORD` |
-| Backend test environment | `TEST_DATABASE_URL` |
-| `frontend/.env.local` or deployment environment | `VITE_API_URL`, `VITE_WS_URL` when overriding local defaults |
-| Backend configuration, when approved | `REVIEW_MINUTES`, `UNSCORED_REVIEW_MINUTES`, `CONSULTATION_MINUTES` |
-
-Use `backend/.env.example` as the configuration reference. Do not commit passwords or database credentials. Synthetic demo records are created using `python -m app.seed` and stored in the configured PostgreSQL database. For model assets, input data and replay validation artifacts, follow [the H1 guide](FULL_CODE/docs/H1.md); the weights and replay are intentionally excluded.
-
-### Demo roles and VF-104
-
-The seed creates `demo_patient`, `demo_patient_b`, `demo_nurse`, `demo_doctor`, `demo_doctor_b`, and `demo_operator`. Use the private password supplied when seeding. Use separate browser tabs because the session token is kept in sessionStorage for that tab and revalidated on reload. The seed is repeatable and preserves existing visits, passwords and duty states.
-
-1. Start the model-enabled API per the H1 guide. Open a patient and a nurse in separate tabs.
-2. Submit a synthetic report with severe breathing difficulty and SpO2 82%, including the measurement time. Check the nurse alert and Emergency/Casualty destination. Any patient can trigger this rule. No fixture switch is needed.
-3. Review and document the decision, then use an available doctor assigned to that department. For routine reports, inspect the separate model assessment and confirm the priority and department. Complete the consultation in the doctor dashboard.
-4. Compare queues as the operator. The official replay requires the validation artifacts described in the guide.
-
-### Model assets
-
-The H1 pipeline uses schema 2. The H1 entry point is ml/h1_train.py. The legacy schema 1 trainer is unused. PyAV handles WAV and WebM in memory. Missing assets leave deterministic rules and manual review available.
-
-Configure approved `REVIEW_MINUTES`, `UNSCORED_REVIEW_MINUTES`, and `CONSULTATION_MINUTES` only when agreed. The fallback refers unresolved reports to staff and suppresses unavailable estimates.
-
-## AI usage and disclosure
-
-- **Models:** H1 schema 2 model-enabled assessment; see [H1 setup, results and submission](FULL_CODE/docs/H1.md) for the model configuration and results. Deterministic rules and manual review remain available when model assets are missing.
-- **APIs and agents:** The application uses its FastAPI backend. The H1 classifiers, embedding encoder and voice transcription run locally. The clinical pipeline does not require a hosted LLM.
-- **Coding assistants:** OpenAI ChatGPT and Codex assisted with implementation, debugging, UI integration, tests, documentation and archive preparation. Clinical confirmation remains with staff.
-
-## Originality, pre-built code and licences
-
-The hackathon permits code written for this event, open-source libraries, starter templates and AI coding assistants, with appropriate disclosure and licences. Application code from previous projects or other hackathons and code copied from another team are not permitted.
-
-| Component | Licence / provenance |
-| --- | --- |
-| React, React Router, Vite, FastAPI, Alembic | MIT (verify installed versions) |
-| PostgreSQL | PostgreSQL License |
-| SimPy | MIT |
-| PyAV | BSD-3-Clause |
-| Legacy schema 1 trainer (`ml/train.py`) | Included in the original project history (f3c678d). Not used for H1 inference or export. |
-
-The above is a non-exhaustive dependency disclosure. Confirm licences against the actual installed dependencies, including transitive dependencies where applicable. Disclose any additional starter templates, pre-built code, snippets, model/data sources and their licences. The team must verify that no prohibited prior application code or other team's code is included before declaring originality. This README does not certify that verification has been completed.
-
-## Evaluation and demonstration evidence
-
-The project separates workflow verification from model evaluation and queue-policy evaluation. See [the H1 guide](FULL_CODE/docs/H1.md) for the official model results and replay requirements. No numerical performance claim is made here without supporting artifacts.
-
-| Reviewer check | Evidence to demonstrate |
-| --- | --- |
-| Safety rules | Synthetic emergency report produces the expected alert and destination |
-| Model integration | Separate model assessment is visible with H1 assets configured |
-| Human oversight | Nurse reviews and confirms the assessment |
-| Care coordination | Assigned doctor receives the visit and completes consultation |
-| Queue comparison | Replay competing policies using identical synthetic inputs |
-| Reliability | Run backend tests, frontend lint/build and deployed workflow checks |
-
-These are demonstration targets, not a declaration that the checks have passed. For the queue comparison, report only metrics actually produced by the replay, with the input scenario and policy definitions. For model evaluation, report the actual held-out results and dataset provenance from the H1 evidence.
-
-## Verification (how to run tests)
-
-```sh
-# Run from backend/. Use a clean, disposable PostgreSQL test database.
-ruff check app migrations tests
-python -m pytest -q
-# Set TEST_DATABASE_URL to include the PostgreSQL integration cases.
-```
-
-```sh
-# Run from frontend/
 npm run lint
 npm run build
-```
+$env:VITE_API_URL='http://127.0.0.1:8000'
+$env:VITE_WS_URL='ws://127.0.0.1:8000'
+npm run dev -- --host localhost --port 5173 --strictPort
+~~~
 
-## Deployment
+If an incomplete npm launcher fails after dependencies are present, use node node_modules/eslint/bin/eslint.js src, node node_modules/vite/bin/vite.js build and node node_modules/vite/bin/vite.js --host localhost --port 5173 --strictPort.
 
-1. Provision a synthetic-only Supabase project. Set the backend-only `DATABASE_URL` to its encrypted direct connection string, or its session pooler connection string if the runtime requires IPv4. The migration creates the `opd` schema. [Supabase PostgreSQL connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
-2. Connect the repository to Render and apply [render.yaml](FULL_CODE/render.yaml). Set `DATABASE_URL` and the exact frontend origin in `ALLOWED_ORIGINS`. Startup runs Alembic before starting the single Uvicorn process. Seed the synthetic test records from a trusted host with the same backend connection and a privately set demo password. Verify health and the WebSocket handshake. [Render Blueprint reference](https://render.com/docs/blueprint-spec)
-3. Set the Vercel project root to `FULL_CODE/frontend` and publish the Vite `dist` directory. Set `VITE_API_URL` to the Render HTTPS origin and `VITE_WS_URL` to the corresponding WSS origin. The checked-in Vercel rewrite handles direct navigation to React Router paths. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
-4. On the deployed origin, rehearse login, intake, the synthetic emergency, missed reviews, reconnect, staffing, consultation completion and the operator comparison. Verify database persistence after backend restart. Use the local demo if the venue connection is unreliable.
+Open http://localhost:5173 in separate tabs. Use demo_admin with its own password to configure available doctors for General Medicine and Emergency/Casualty. The seeded doctors initially belong to Demo OPD. Use the seed password for demo_patient, demo_patient_b, demo_nurse, demo_doctor, demo_doctor_b and demo_operator.
+
+1. Register a fictional refill complaint. Inspect the nurse recommendation, safety panel and clock. Confirm the priority with a reason for any override. Assign an eligible doctor, review and complete the consultation. Check patient history.
+2. On a second waiting visit report severe breathing difficulty. Have the nurse record SpO₂ 82% with measurement time. Show [assess](FULL_CODE/backend/app/h1_rules.py), the urgent warning and protected queue. Confirm safely and review the timeline. Show emergency recall including abstentions and direct recall separately.
+3. Compare [arrival and dynamic schedules](FULL_CODE/docs/h1-simulation.json). These are simulated waits.
+
+## Validation and testing
+
+For official scoring, use the original validation artifacts under backend/model-output/validation. These are excluded. If unavailable, see the [separate reproduction steps](FULL_CODE/docs/H1.md). Rebuilding validation requires training. The commands below only score retained outputs. Run from FULL_CODE with PACK set. Use a disposable checkout for the export command documented in H1.md.
+
+~~~powershell
+$v = 'backend/model-output/validation'
+python "$env:PACK/evaluate.py" --submission "$v/baseline.csv" --truth "$v/truth.csv" --out "$env:TEMP/h1-baseline.json"
+python "$env:PACK/evaluate.py" --submission "$v/combined.csv" --truth "$v/truth.csv" --out "$env:TEMP/h1-combined.json"
+~~~
+
+From FULL_CODE/backend in a separate activated shell, use another empty database with the same model configuration. The extra workflow check requires local CREATEDB privileges and creates its own synthetic database.
+
+~~~powershell
+$env:TEST_DATABASE_URL = Read-Host 'Disposable PostgreSQL URL' -MaskInput
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+python -m pytest -q
+python tests/clinical_flow_check.py
+~~~
+
+Without TEST_DATABASE_URL integration tests skip. Without the bundle the parity test skips. There is no frontend unit-test script. Review [limitations and verification evidence](FULL_CODE/docs/EVALUATION.md) before demonstrating.
+
+## AI usage, originality and licences
+
+ChatGPT and Codex assisted with implementation, debugging, tests, documentation and packaging. They do not make live clinical decisions. The application calls its own FastAPI endpoints. It uses local models without a hosted LLM or autonomous clinical agent.
+
+|Component and role|Licence and source|
+|---|---|
+|CatBoost urgency and department classifiers|[Apache-2.0 library](https://github.com/catboost/catboost). Team-fitted weights are separate assets.|
+|Complaint encoder|[Multilingual MiniLM weights](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) and Sentence Transformers library, Apache-2.0|
+|Editable speech input|[Faster-Whisper software](https://github.com/SYSTRAN/faster-whisper) and [Systran multilingual Base weights](https://huggingface.co/Systran/faster-whisper-base) separately declare MIT. PyAV decoding uses BSD-3-Clause.|
+|Simulation, service and storage|SimPy, FastAPI, SQLAlchemy and Alembic use MIT. Uvicorn uses BSD-3-Clause, psycopg LGPL-3.0-only and [PostgreSQL its own licence](https://www.postgresql.org/about/licence/).|
+|Training and scoring|pandas and scikit-learn use BSD-3-Clause. See installed NumPy and PyTorch distributions for bundled component notices.|
+|Browser interface|[npm lock](FULL_CODE/frontend/package-lock.json) lists React, React Router, Tailwind, Vite, Axios, Radix Dialog, Recharts and Motion under MIT, Lucide React and qrcode.react under ISC and Inter and Manrope under OFL-1.1.|
+
+These are direct dependency disclosures from package metadata and upstream model cards. H1 supplies the synthetic data, rubric, baseline and scorer. No redistribution licence is inferred. The [legacy schema 1 trainer](FULL_CODE/ml/train.py) matches development commit f3c678d byte-for-byte in Git. It is outside the active H1 pipeline. The initial import also contains the UI entry point. History cannot establish authorship before import. The team provides the following declaration.
+
+### Originality declaration
+
+Team Codex (ZE26H29) declares that we developed VitalFirst 360 specifically for the ZENITH 2K26 hackathon. We did not copy application code from another team, a previous project or another hackathon. We used the open-source libraries, pretrained models and official H1 materials credited above. ChatGPT and OpenAI Codex assisted with development, debugging, testing and documentation. We take responsibility for the submitted implementation.
 
 ## Limitations and known issues
 
-- Educational prototype using synthetic data only; not suitable for clinical diagnosis or autonomous clinical decisions. Clinician review is required.
-- Model-enabled assessment depends on the H1 assets being available and correctly configured. Missing assets leave deterministic rules and manual review available.
-- Unresolved reports are referred to staff, and unavailable time estimates are suppressed.
-- Official queue-policy replay requires the validation artifacts described in the H1 guide.
-- Hosted demonstrations depend on network and service availability; a local demonstration is recommended as a fallback.
-- Current end-to-end feature status and test results must be verified by the team before submission; the README alone does not establish that every workflow passes.
+- Eight missed emergencies include multilingual wording and incomplete measurements. [Diagnostic findings](FULL_CODE/docs/EVALUATION.md#missed-emergency-review) explain the gaps. The prototype is unsuitable for real patient care.
+- Earlier synthetic Hindi and Telugu speech checks failed language validation. Confirm editable text and keep typed fallback available. Text parity does not establish speech accuracy.
+- The simulation increased overall mean wait from 24.060 to 24.283 minutes. It assumes no extra time for nurse review.
+- Verification reused installed dependencies and local assets. The [Python lockfile](FULL_CODE/backend/requirements-lock.txt) pins the working Windows environment, including test tools, transitive dependencies and CPU PyTorch. Other platforms may require different wheels. A clean installation on another computer remains unverified. Separate custom model delivery needs organizer confirmation.
 
-## Impact and future scope
+## Submission checklist
 
-The prototype explores how a shared, urgency-aware outpatient workflow could help staff coordinate care and evaluate queue policies. Before real-world use, it would require clinical validation, representative data, privacy and security assessment, integration testing, and prospective evaluation with healthcare professionals. It is not a substitute for clinical judgment.
+Use a fresh clone of the reviewed commit for **ZE26H29_H1.zip**. Include README.md, .gitignore, FULL_CODE/ and the Git-tracked submission/H1_predictions.csv. Exclude datasets, weights, databases, dumps, credentials, environments, node_modules and build output. Keep only credential-free example settings.
+
+The exact header is `visit_id,triage_level,department,red_flags,confidence`. Include each test ID once. Use 1–5 or ABSTAIN, an official department (blank allowed only on abstention), semicolon-separated official codes or blank, and confidence in [0,1] or blank. Confirmation of format does not evaluate hidden labels.
