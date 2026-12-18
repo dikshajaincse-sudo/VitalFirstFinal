@@ -2,6 +2,8 @@
 
 **Team Codex · ZE26H29 · ZENITH 2K26 · Healthcare H1 / HC-01**
 
+Submission archive `ZE26H29_HC01.zip`
+
 At the fictional Chandrapuri District Hospital, two first-contact doctors see about 800 daily walk-ins. A first-come queue can delay emergencies, especially when symptoms change after registration. VitalFirst connects patient intake, nurse-led triage and doctor handoff in one priority queue. For each visit, it recommends a triage level from 1 (most urgent) to 5 (least urgent), a department and any detected red flags. If it cannot assess a visit reliably, it returns `ABSTAIN` for immediate nurse review.
 
 **Synthetic teaching prototype only.** Clinicians review decisions. The system cannot diagnose, prescribe or safely triage real patients.
@@ -10,7 +12,7 @@ At the fictional Chandrapuri District Hospital, two first-contact doctors see ab
 
 ## Results on the same 3,227 held-out visits
 
-The official evaluator compared both systems against the same 117 emergencies and 3,110 other visits. [Full metrics and confusion matrices](FULL_CODE/docs/h1-validation.json) · [Verification and missed cases](FULL_CODE/docs/EVALUATION.md#verification)
+The official evaluator compared both systems against the same 117 emergencies and 3,110 other visits. [Full metrics and confusion matrices](FULL_CODE/docs/h1-validation.json)
 
 |Official measure|Pack baseline|VitalFirst|
 |---|---:|---:|
@@ -26,24 +28,24 @@ The score combines 60% safety, 20% emergency recall, 10% department accuracy and
 
 |Check|Measured result|Evidence|
 |---|---|---|
-|Recorded danger signs|292/292 rule-triggered visits escalated, including symptom rules|[Preflight](FULL_CODE/ml/check_submission.py) and [rule boundaries](FULL_CODE/docs/EVALUATION.md#safety-trace)|
+|Recorded danger signs|292/292 rule-triggered visits escalated, including symptom rules|[Safety rules](FULL_CODE/backend/app/h1_rules.py)|
 |Test format|8,872 exact IDs, 482 abstentions, zero missing or duplicate IDs|[CSV](submission/H1_predictions.csv)|
 |Nurse clock|Two scripted API confirmations finished within 60 s. Earlier browser automation measured 9.0 s for a refill and 18.6 s for severe breathing difficulty, excluding registration. Human review time remains unverified.|[API check](FULL_CODE/backend/tests/clinical_flow_check.py) · [Browser timings](FULL_CODE/docs/clinical-flow-verification.md#h1-evidence-for-the-synthetic-opd-demo)|
 |Simulated emergency mean wait|21.990 → 1.299 min, 94.09% reduction with two doctors|[SimPy replay](FULL_CODE/docs/h1-simulation.json)|
-|Technical checks|72 backend tests passed. ESLint and Vite build passed directly|[Verification record](FULL_CODE/docs/EVALUATION.md#verification)|
+|Technical checks|72 backend tests passed. ESLint and Vite build passed directly|[Test commands](#verification-how-to-run-tests)|
 
 ### Dataset and scoring
 
 The [trainer](FULL_CODE/ml/h1_train.py) sorts the official synthetic intakes by arrival time and joins labels by visit ID. August 3–21, 22–25 and 26–29, 2026 provide 15,154 fit, 3,074 tuning and 3,227 validation visits respectively. The final classifiers used all 21,455 labelled visits. August 30–September 9 supplies 8,872 unlabelled test visits. No test IDs overlap. [Shared preprocessing](FULL_CODE/backend/app/h1_features.py) combines frozen complaint embeddings with structured features. Character n-grams capture spelling variants.
 
-The official evaluator charges 20 for a missed emergency and zero for either emergency level on a true emergency. For other visits, under-triage costs two per level and over-triage costs one per level, capped at four. Abstention is free for emergencies and unassessable visits, otherwise it costs 1.5. [Scoring details and safety thresholds](FULL_CODE/docs/EVALUATION.md) explain how cost is normalized.
+The official evaluator charges 20 for a missed emergency and zero for either emergency level on a true emergency. For other visits, under-triage costs two per level and over-triage costs one per level, capped at four. Abstention is free for emergencies and unassessable visits, otherwise it costs 1.5.
 
 ## Reviewer map
 
 | Check | Evidence |
 |---|---|
-| Submission | [8,872 predictions](submission/H1_predictions.csv) · [read-only validator](FULL_CODE/ml/check_submission.py) |
-| Safety and scoring | [Matrix, thresholds, results and limitations](FULL_CODE/docs/EVALUATION.md) · [confusion matrices](FULL_CODE/docs/h1-validation.json) |
+| Submission | [8,872 predictions](submission/H1_predictions.csv) |
+| Safety and scoring | [Confusion matrices](FULL_CODE/docs/h1-validation.json) |
 | Reproduction | [Pinned assets and training commands](FULL_CODE/docs/H1.md) · [training and export](FULL_CODE/ml/h1_train.py) |
 | Clinical demonstration | [Workflow checks](FULL_CODE/backend/tests/clinical_flow_check.py) · [API and concurrency tests](FULL_CODE/backend/tests/test_api_postgres.py) |
 | Interfaces | [API contract 1.1](FULL_CODE/docs/API_CONTRACT.md) · [Patient and nurse extension](FULL_CODE/docs/PATIENT_NURSE_EXTENSION.md) |
@@ -82,35 +84,32 @@ flowchart TD
 2. [FastAPI](FULL_CODE/backend/app/main.py) validates inputs, checks roles and serves the queue and live events. [Local inference](FULL_CODE/backend/app/h1.py) and [safety assessment](FULL_CODE/backend/app/h1_rules.py) are distinct. [SimPy](FULL_CODE/backend/app/h1_simulation.py) replays fictional arrivals outside the live queue.
 3. [PostgreSQL repository](FULL_CODE/backend/app/db.py) and [Alembic migrations](FULL_CODE/backend/migrations/versions/) persist clinical events, revisions, assignments and consultations. Use one API worker for the in-process WebSocket hub.
 
-[Visit ordering and assignment](FULL_CODE/backend/app/visits.py) use the confirmed department, doctor availability and current revision. [WebSocket notifications](FULL_CODE/backend/app/live.py) update authorized dashboards. See the [Rule 2 and Rule 12 matrix](FULL_CODE/docs/EVALUATION.md#participant-slides).
+[Visit ordering and assignment](FULL_CODE/backend/app/visits.py) use the confirmed department, doctor availability and current revision. [WebSocket notifications](FULL_CODE/backend/app/live.py) update authorized dashboards.
 
 The live database uses the `opd` schema. The simulation uses separate synthetic inputs and never writes to the live queue. The diagram shows the main interfaces. Administration is also available in the React client.
 
 ## Local setup
 
-Use a new synthetic PostgreSQL database. The verified local runtime used Windows x64, Python 3.14.6 and Node 22.24.0. For Node 22 use 22.12 or later. The commands assume PowerShell 7, PostgreSQL client tools and npm. Start in the extracted project root.
+Use a new synthetic PostgreSQL database. The verified local runtime used Windows x64, Python 3.14.6 and Node 22.24.0. For Node 22 use 22.12 or later. The commands assume PowerShell 7, PostgreSQL client tools and npm. Start in the project root extracted from `ZE26H29_HC01.zip`.
 
-### 1. Prepare the environment and validate the CSV
+### 1. Prepare the environment
 
-Keep the extracted official H1 pack outside Git with `evaluate.py`, `baseline/`, `sample_submission.csv` and `data/` intact. Select that directory when prompted. The CSV check needs the pack, NumPy and pandas. It runs without weights or a database connection.
+Keep the extracted official H1 pack outside Git with `evaluate.py`, `baseline/`, `sample_submission.csv` and `data/` intact. Select that directory when prompted.
 
 ~~~powershell
 createdb -U postgres vf_demo
 cd FULL_CODE
 python -m venv backend/.venv
 ./backend/.venv/Scripts/Activate.ps1
-python -m pip install -r backend/requirements-lock.txt
+python -m pip install -r backend/requirements-dev.txt -r backend/requirements-models.txt
 python -m pip check
 $env:PACK = (Resolve-Path (Read-Host 'Extracted official H1 folder containing evaluate.py')).Path
 $env:PYTHONPATH = "$PWD/backend"
-python ml/check_submission.py $env:PACK
 ~~~
-
-The [Python lockfile](FULL_CODE/backend/requirements-lock.txt) pins 96 packages including test tools, transitive dependencies and CPU PyTorch. If the Windows pins are incompatible with another platform, use a separate environment and substitute `python -m pip install -r backend/requirements-dev.txt -r backend/requirements-models.txt` for the lockfile install from `FULL_CODE`. Run `python -m pip check` afterwards. This alternative permits version ranges.
 
 ### 2. Restore models before starting the API
 
-If organizers permit external assets, download the [team model-output.zip](https://drive.google.com/file/d/1pgu7VCPo29iOdAeMXEj2MFB60ty-0MqC/view?usp=drive_link) and extract it in a temporary directory. Verify the [SHA-256 checksums](FULL_CODE/docs/EVALUATION.md#artifact-integrity). Place one matching schema 2 bundle under `FULL_CODE/backend/model-output/` without nesting another directory of the same name.
+If organizers permit external assets, download the [team model-output.zip](https://drive.google.com/file/d/1pgu7VCPo29iOdAeMXEj2MFB60ty-0MqC/view?usp=drive_link) and extract it in a temporary directory. Place one matching schema 2 bundle under `FULL_CODE/backend/model-output/` without nesting another directory of the same name.
 
 | Asset | Required contents |
 |---|---|
@@ -215,7 +214,7 @@ python -m pytest -q
 python tests/clinical_flow_check.py
 ~~~
 
-Without TEST_DATABASE_URL integration tests skip. Without the bundle the parity test skips. There is no frontend unit-test script. Review [limitations and verification evidence](FULL_CODE/docs/EVALUATION.md) before demonstrating.
+Without TEST_DATABASE_URL integration tests skip. Without the bundle the parity test skips. There is no frontend unit-test script.
 
 Frontend lint and production build commands appear in [Local setup](#local-setup).
 
@@ -253,7 +252,7 @@ Team Codex (ZE26H29) declares that we developed VitalFirst 360 specifically for 
 
 ## Limitations and known issues
 
-- Eight missed emergencies include multilingual wording and incomplete measurements. [Diagnostic findings](FULL_CODE/docs/EVALUATION.md#missed-emergency-review) explain the gaps. The prototype is unsuitable for real patient care.
+- Eight missed emergencies include multilingual wording and incomplete measurements. The prototype is unsuitable for real patient care.
 - Earlier synthetic Hindi and Telugu speech checks failed language validation. Confirm editable text and keep typed fallback available. Text parity does not establish speech accuracy.
 - In the [two-doctor replay](FULL_CODE/docs/h1-simulation.json), switching from FCFS to dynamic priority raised the overall mean wait from 24.060 to 24.283 minutes and the 95th percentile from 66.033 to 84.700 minutes. The simulation assumes no extra time for nurse review.
 - Verification reused existing dependencies and local assets. Fresh installation on another machine and hosted deployment remain unverified. Other platforms may need different wheels. Keep a local demonstration available if the venue network fails.
