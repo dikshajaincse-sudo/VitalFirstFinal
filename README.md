@@ -262,11 +262,3 @@ Team Codex (ZE26H29) declares that we developed VitalFirst 360 specifically for 
 ## Impact and future scope
 
 The prototype explores how a shared, urgency-aware outpatient workflow could help staff coordinate care and evaluate queue policies. Before real-world use, it would require clinical validation, representative data, privacy and security assessment, integration testing, and prospective evaluation with healthcare professionals. It is not a substitute for clinical judgment.
-
-## Submission checklist
-
-The H1 scorer reads one prediction CSV and matching truth. Judges also need the complete demo and prediction-generation source and setup instructions. The official test truth is hidden.
-
-Before cloning, verify that both lockfiles and the prediction CSV are tracked. Use a fresh clone of the reviewed commit for **ZE26H29_H1.zip**. Include README.md, .gitignore, FULL_CODE/ and the Git-tracked submission/H1_predictions.csv. Exclude datasets, weights, databases, dumps, credentials, environments, node_modules and build output. Keep only credential-free example settings.
-
-The exact header is `visit_id,triage_level,department,red_flags,confidence`. Include each test ID once. Use 1–5 or ABSTAIN, an official department (blank allowed only on abstention), semicolon-separated official codes or blank, and confidence in [0,1] or blank. Confirmation of format does not evaluate hidden labels.
