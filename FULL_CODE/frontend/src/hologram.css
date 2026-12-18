@@ -1,0 +1,45 @@
+.vf-holo {
+  display: block;
+  pointer-events: none;
+  align-self: center;
+  margin-inline: auto;
+  aspect-ratio: 4 / 5;
+  flex: none;
+}
+.vf-holo-login {
+  width: min(100%, 28vh, 254px);
+  filter: drop-shadow(0 0 9px #38f5ff42);
+}
+.vf-holo-patient {
+  width: 106px;
+  margin-block: -18px;
+}
+.vf-holo-nurse {
+  width: 54px;
+  margin-block: -10px;
+}
+.vf-holo-nurse + .cc-actions {
+  margin-left: 0;
+}
+.patient-welcome:has(> .vf-holo),
+.cc-head:has(> .vf-holo) {
+  container-type: inline-size;
+}
+@container (max-width: 805px) {
+  .vf-holo-patient {
+    display: none;
+  }
+}
+@container (max-width: 760px) {
+  .vf-holo-nurse {
+    display: none;
+  }
+  .vf-holo-nurse + .cc-actions {
+    margin-left: auto;
+  }
+}
+@media (max-height: 670px) {
+  .vf-holo-login {
+    width: 15vh;
+  }
+}

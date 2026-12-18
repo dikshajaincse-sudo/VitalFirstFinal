@@ -1,0 +1,118 @@
+[
+  {
+    "doctors": 2,
+    "policy": "arrival",
+    "visits": 3227,
+    "review": 167,
+    "emergencies": 117,
+    "critical_mean_minutes": 21.99,
+    "emergency_minutes": {
+      "mean": 21.99,
+      "median": 11.2,
+      "p95": 65.0
+    },
+    "overall_minutes": {
+      "mean": 24.06,
+      "median": 18.333,
+      "p95": 66.033
+    },
+    "peak_backlog": 169,
+    "visits_per_hour": 131.462,
+    "utilization": 0.90218,
+    "overdue_visits": 277,
+    "unserved_critical": 0,
+    "fcfs_discrepancies": 0,
+    "max_difference_seconds": 0
+  },
+  {
+    "doctors": 2,
+    "policy": "dynamic",
+    "visits": 3227,
+    "review": 167,
+    "emergencies": 117,
+    "critical_mean_minutes": 1.299,
+    "emergency_minutes": {
+      "mean": 1.299,
+      "median": 0.233,
+      "p95": 1.117
+    },
+    "overall_minutes": {
+      "mean": 24.283,
+      "median": 2.75,
+      "p95": 84.7
+    },
+    "peak_backlog": 170,
+    "visits_per_hour": 131.489,
+    "utilization": 0.90237,
+    "overdue_visits": 158,
+    "unserved_critical": 0,
+    "fcfs_discrepancies": null,
+    "max_difference_seconds": null,
+    "percent_reduction": {
+      "emergency_minutes_mean": 94.09,
+      "emergency_minutes_median": 97.92,
+      "emergency_minutes_p95": 98.28,
+      "overall_minutes_mean": -0.93,
+      "overall_minutes_median": 85.0,
+      "overall_minutes_p95": -28.27
+    }
+  },
+  {
+    "doctors": 1,
+    "policy": "arrival",
+    "visits": 3227,
+    "review": 167,
+    "emergencies": 117,
+    "critical_mean_minutes": 164.967,
+    "emergency_minutes": {
+      "mean": 164.967,
+      "median": 155.883,
+      "p95": 363.9
+    },
+    "overall_minutes": {
+      "mean": 181.953,
+      "median": 171.5,
+      "p95": 375.267
+    },
+    "peak_backlog": 495,
+    "visits_per_hour": 72.717,
+    "utilization": 0.99806,
+    "overdue_visits": 1653,
+    "unserved_critical": 0,
+    "fcfs_discrepancies": null,
+    "max_difference_seconds": null
+  },
+  {
+    "doctors": 1,
+    "policy": "dynamic",
+    "visits": 3227,
+    "review": 167,
+    "emergencies": 117,
+    "critical_mean_minutes": 71.107,
+    "emergency_minutes": {
+      "mean": 71.107,
+      "median": 0.9,
+      "p95": 355.9
+    },
+    "overall_minutes": {
+      "mean": 181.762,
+      "median": 183.033,
+      "p95": 378.117
+    },
+    "peak_backlog": 495,
+    "visits_per_hour": 72.717,
+    "utilization": 0.99806,
+    "overdue_visits": 1661,
+    "unserved_critical": 0,
+    "fcfs_discrepancies": null,
+    "max_difference_seconds": null,
+    "percent_reduction": {
+      "emergency_minutes_mean": 56.9,
+      "emergency_minutes_median": 99.42,
+      "emergency_minutes_p95": 2.2,
+      "overall_minutes_mean": 0.1,
+      "overall_minutes_median": -6.72,
+      "overall_minutes_p95": -0.76
+    }
+  }
+]
